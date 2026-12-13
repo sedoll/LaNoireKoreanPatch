@@ -45,7 +45,7 @@
 | Courtney Sheldon | 코트니 셸던 |
 | Malcolm Carruthers | 맬컴 캐러더스 |
 | James Donnelly | 제임스 도널리 |
-| Gordon Pinker | 고든 핑커 |
+| Ray Pinker | 레이 핑커 |
 | Leland Monroe | 릴런드 먼로 |
 | Harlan Fontaine | 할런 퐁텐 |
 | Mickey Cohen | 미키 코언 |
