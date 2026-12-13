@@ -159,14 +159,65 @@ def patch_fonts(blob):
     return bytes(out + blob[last:])
 
 
+def find_existing_backup(game):
+    """Search sibling folders (e.g. previous v1.0 folder) or game folder for an unpatched backup."""
+    search_roots = []
+    parent = os.path.dirname(ROOT)
+    if parent and os.path.isdir(parent):
+        search_roots.append(parent)
+    if game and os.path.isdir(game):
+        search_roots.append(game)
+    cands = []
+    for base in search_roots:
+        cands.append(os.path.join(base, 'backup'))
+        try:
+            for name in sorted(os.listdir(base), reverse=True):
+                p = os.path.join(base, name, 'backup')
+                if os.path.abspath(p) != os.path.abspath(BACKUP) and os.path.isdir(p):
+                    cands.append(p)
+        except OSError:
+            pass
+    for c in cands:
+        wad = os.path.join(c, 'out.wad.pc')
+        cases = os.path.join(c, 'cases.big.pc')
+        if os.path.isfile(wad) and os.path.isfile(cases):
+            try:
+                if not wad_is_patched(wad):
+                    return c
+            except Exception:
+                pass
+    return None
+
+
+def copy_backup(src_dir):
+    os.makedirs(BACKUP, exist_ok=True)
+    for name in os.listdir(src_dir):
+        s = os.path.join(src_dir, name)
+        d = os.path.join(BACKUP, name)
+        if os.path.isfile(s) and not os.path.exists(d):
+            shutil.copyfile(s, d + '.tmp')
+            os.replace(d + '.tmp', d)
+
+
 def install(game):
     pc = os.path.join(game, 'final', 'pc') + os.sep
     data = json.load(open(os.path.join(DATA, 'translation.json'), encoding='utf-8'))
     tr, by_id = data['strings'], data['by_id']
-    if not os.path.exists(os.path.join(BACKUP, 'out.wad.pc')) and wad_is_patched(pc + 'out.wad.pc'):
-        raise PatchError('게임 파일이 이미 한글패치된 상태인데 이 폴더에 원본 백업이 없습니다.\n'
-                         'Steam에서 [속성 > 설치된 파일 > 게임 파일 무결성 검사]로 원본을 복구한 뒤 다시 설치해 주세요.')
-    print('[1/4] 원본 파일 백업 / 복원'); backup(pc); restore(pc)
+    has_backup = os.path.exists(os.path.join(BACKUP, 'out.wad.pc'))
+    already_patched = wad_is_patched(pc + 'out.wad.pc')
+    if not has_backup and already_patched:
+        prev_backup = find_existing_backup(game)
+        if prev_backup:
+            print(f'[1/4] 이전 버전의 원본 백업 발견 -> 현재 폴더로 복사 ({prev_backup})')
+            copy_backup(prev_backup)
+            restore(pc)
+        else:
+            print('[1/4] 기존 한글패치 감지 -> 덮어쓰기 업데이트 진행 (원본 백업 없음)')
+            print('  ※ 나중에 영어로 복구하려면 이전 버전 폴더의 원본_복구.bat 또는 Steam 무결성 검사를 이용하세요.')
+    else:
+        print('[1/4] 원본 파일 백업 / 복원')
+        backup(pc)
+        restore(pc)
     stats = dict(korean=0, english=0)
 
     print('[2/4] UI 텍스트와 폰트 패치 (out.wad.pc)')
@@ -203,7 +254,12 @@ def install(game):
 def uninstall(game):
     pc = os.path.join(game, 'final', 'pc') + os.sep
     if not os.path.exists(os.path.join(BACKUP, 'out.wad.pc')):
-        raise PatchError('이 폴더에 원본 백업이 없습니다. Steam의 게임 파일 무결성 검사로 복구해 주세요.')
+        prev_backup = find_existing_backup(game)
+        if prev_backup:
+            print(f'이전 버전의 원본 백업을 사용해 복원합니다: {prev_backup}')
+            copy_backup(prev_backup)
+        else:
+            raise PatchError('이 폴더에 원본 백업이 없습니다. Steam의 게임 파일 무결성 검사로 복구해 주세요.')
     print('원본 파일 복원 중...'); restore(pc)
     set_language('English')
     print('\n완료: 원래 영어 상태로 되돌렸습니다.')
