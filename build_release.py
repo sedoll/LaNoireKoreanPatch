@@ -43,8 +43,8 @@ def ttf_names(path, ids=(0, 13, 14)):
     return [out[i] for i in ids if i in out]
 
 
-def build_fonts(dst, chars):
-    wad = os.path.join(HERE, 'backup', 'out.wad.pc')
+def build_fonts(dst, chars, backup_wad=None):
+    wad = backup_wad or os.path.join(HERE, 'backup', 'out.wad.pc')
     if not os.path.exists(wad): wad = WAD
     d, ents, names, _ = wad_read(wad)
     tmp = os.path.join(HERE, 'build', 'tpl'); os.makedirs(tmp, exist_ok=True)
@@ -66,6 +66,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--version', required=True)
     ap.add_argument('--python-embed', default=os.path.join(HERE, 'build', 'python-3.13.17-embed-amd64.zip'))
+    ap.add_argument('--python-dir', help='이미 압축이 풀린 임베드 Python 폴더 경로 (--python-embed 대신 사용)')
+    ap.add_argument('--backup-wad', help='원본(미패치) out.wad.pc 경로 (기본: backup/out.wad.pc 또는 게임 폴더)')
     args = ap.parse_args()
     name = f'LANoire_KoreanPatch_v{args.version}'
     out = os.path.join(HERE, 'dist', name)
@@ -79,12 +81,15 @@ def main():
     chars = set(range(0x20, 0x7f)) | set(fontgen.ksx1001_hangul())
     for ko in list(tr.values()) + list(by_id.values()):
         chars |= {ord(c) for c in TAG_RE.sub('', ko)}
-    build_fonts(os.path.join(out, 'data', 'fonts'), sorted(chars))
+    build_fonts(os.path.join(out, 'data', 'fonts'), sorted(chars), backup_wad=args.backup_wad)
 
     for f in ('patcher.py',): shutil.copy(os.path.join(HERE, 'installer', f), os.path.join(out, 'patcher'))
     for f in ('atbstr.py', 'bigpc.py', 'wad.py'): shutil.copy(os.path.join(HERE, 'tools', f), os.path.join(out, 'patcher'))
     for f in ('한글패치_설치.bat', '원본_복구.bat', '사용법.txt'): shutil.copy(os.path.join(HERE, 'installer', f), out)
-    with zipfile.ZipFile(args.python_embed) as z: z.extractall(os.path.join(out, 'python'))
+    if args.python_dir:
+        shutil.copytree(args.python_dir, os.path.join(out, 'python'), dirs_exist_ok=True)
+    else:
+        with zipfile.ZipFile(args.python_embed) as z: z.extractall(os.path.join(out, 'python'))
 
     lic = os.path.join(out, 'licenses')
     shutil.copy(os.path.join(HERE, 'fonts', 'NanumPen_LICENSE.txt'), lic)

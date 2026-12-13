@@ -73,27 +73,50 @@ Steam판 **L.A. Noire**(락스타 게임즈 런처 연동 버전)용 비공식 �
 
 번역이 없거나 원문과 `[2s]`, `[ACCEPT|PCSELECT]` 같은 태그가 맞지 않는 문장은 영어 원문을 그대로 씁니다.
 
+## 번역 참여 · 오역 수정
+
+오역 제보는 [이슈](../../issues)로 남겨 주셔도 되고, 직접 번역·검수에 참여해 Pull Request를 보내 주실 수도 있습니다.
+게임에서 원문을 추출해 엑셀(CSV)이나 개인 AI 도구(JSONL)로 검수한 뒤 다시 반영·인게임 테스트하는 전체 도구가 `tools/`에 포함되어 있습니다.
+
+자세한 방법은 **[번역 참여 가이드 (CONTRIBUTING.md)](CONTRIBUTING.md)** 와 **[번역 규칙·용어집 (translation_guide.md)](translation_guide.md)** 를 참고해 주세요.
+
+```bash
+python tools/extract.py                        # 게임에서 영어 원문 자동 추출 (source/)
+python tools/export_review.py --case pt006     # 사건별 원문+번역 CSV/JSONL 내보내기 (work/)
+python tools/import_review.py work/case_pt006.csv  # 수정본 검증 후 translation/에 자동 반영
+python tools/check_translations.py             # 전체 번역 구문·태그·플레이스홀더 검증
+python tools/apply_local.py --patch-dir <폴더>  # 수정 번역 바로 테스트 적용
+```
+
 ## 저장소 구성
 
 ```
 installer/         배포용 설치 프로그램 (표준 라이브러리만 사용) 과 bat 파일
-tools/             개발 도구 (문자열 추출, 폰트 생성, DXT5 인코더, 번역 스크립트 등)
+tools/             개발·번역 기여 도구
+  extract.py         게임 아카이브에서 영어/일본어 원문 추출 (Steam 경로 자동 탐지)
+  make_batches.py    추출 원문을 29개 배치(source/batches)로 분할
+  export_review.py   사건·배치·화자·검색어별 원문+번역 나란히 내보내기 (CSV / JSONL)
+  import_review.py   수정한 CSV / JSONL / JSON을 검증 후 translation/에 반영
+  check_translations.py  전체 번역 파일 구문·누락·태그·플레이스홀더 통합 검증 (CI 연동)
+  check_batch.py     특정 배치 또는 전체 배치 원문 대조 검사
+  apply_local.py     수정 번역을 translation.json으로 묶어 로컬 패치 폴더에 바로 적용
+  fontgen.py / dxt5.py / ...  한글 비트맵 폰트 생성 도구
 translation/       번역 데이터 - bNNN_*.jsonl ({"k": 영어 원문 sha1 앞 12자리, "ko": 번역}), id_overrides.json
 fonts/             나눔손글씨 펜 (+ 라이선스)
 translation_guide.md  번역 규칙·용어집
+CONTRIBUTING.md    번역 참여·검수 가이드
 build_release.py   배포 zip 생성
 ```
 
-게임에서 추출한 영어/일본어 원문은 게임 저작물이라 저장소에 포함하지 않았습니다. 직접 빌드하려면 게임이 설치된 PC에서 아래 순서로 진행합니다(Python 3, `numpy`, `Pillow` 필요, `tools/common.py`의 게임 경로 수정).
+게임에서 추출한 영어/일본어 원문은 게임 저작물이라 저장소에 포함하지 않았습니다. 배포용 zip을 직접 빌드하려면 게임이 설치된 PC에서 아래 순서로 진행합니다(Python 3, `numpy`, `Pillow` 필요).
 
 ```bash
-python tools/extract.py source/strings.jsonl   # 게임에서 원문 추출
-python tools/make_batches.py                   # 번역 배치 생성 (source/batches)
-python tools/check_batch.py b000               # 번역 누락/태그 검사
-python build_release.py --version 1.0          # dist/ 에 배포 zip 생성
+python tools/extract.py                        # 게임에서 원문 추출 + 배치 생성
+python tools/check_translations.py             # 전체 번역 검증
+python build_release.py --version 1.1          # dist/ 에 배포 zip 생성
 ```
 
-`build_release.py`는 `build/python-3.13.17-embed-amd64.zip`(python.org 임베드용 배포판)을 패키지에 포함합니다.
+`build_release.py`는 `build/python-3.13.17-embed-amd64.zip`(또는 `--python-dir`로 지정한 임베드 Python 폴더)을 패키지에 포함합니다.
 
 ## 크레딧 · 라이선스
 
