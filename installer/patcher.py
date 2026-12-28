@@ -2,6 +2,7 @@
 
     patcher.py install [game folder]
     patcher.py uninstall [game folder]
+    patcher.py rockstar [game folder]    (standalone Rockstar Games Launcher copy)
 
 How it works: Korean text is written into the Russian language slot of the game's string
 tables, every UI font definition's Russian entry is pointed at two prebuilt Korean bitmap fonts
@@ -51,11 +52,32 @@ def steam_libraries():
     return libs
 
 
-def find_game(arg):
-    cands = [arg, os.path.dirname(ROOT), ROOT] + [os.path.join(l, 'steamapps', 'common', 'L.A.Noire') for l in steam_libraries()]
+def rockstar_folders():
+    """{registry key name: InstallFolder} of everything the Rockstar Games Launcher installed."""
+    import winreg
+    out = {}
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r'SOFTWARE\WOW6432Node\Rockstar Games') as root:
+            for i in range(winreg.QueryInfoKey(root)[0]):
+                name = winreg.EnumKey(root, i)
+                try:
+                    with winreg.OpenKey(root, name) as k:
+                        out[name] = winreg.QueryValueEx(k, 'InstallFolder')[0]
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return out
+
+
+def find_game(arg, rockstar_only=False):
+    cands = [arg, os.path.dirname(ROOT), ROOT]
+    if not rockstar_only: cands += [os.path.join(l, 'steamapps', 'common', 'L.A.Noire') for l in steam_libraries()]
+    cands += list(rockstar_folders().values())
+    cands.append(os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'), 'Rockstar Games', 'L.A. Noire'))
     for c in cands:
         if is_game_dir(c): return os.path.abspath(c)
-    print('L.A. Noire 설치 폴더를 찾지 못했습니다.')
+    print('L.A. Noire 설치 폴더를 찾지 못했습니다. (이 패치 폴더를 게임 폴더 안에 넣으면 다음부터 묻지 않습니다)')
     p = input('LANoire.exe가 있는 폴더 경로를 입력하세요: ').strip().strip('"')
     if is_game_dir(p): return os.path.abspath(p)
     raise PatchError('입력한 폴더에 LANoire.exe 또는 final\\pc\\out.wad.pc가 없습니다.')
@@ -72,11 +94,11 @@ def settings_path():
     return os.path.join(documents_dir(), 'Rockstar Games', 'L.A. Noire', 'settings.ini')
 
 
-def game_running():
+def running(exe):
     try:
         import subprocess
-        out = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq LANoire.exe'], capture_output=True, text=True).stdout
-        return 'LANoire.exe' in out
+        out = subprocess.run(['tasklist', '/FI', f'IMAGENAME eq {exe}'], capture_output=True, text=True).stdout
+        return exe in out
     except OSError:
         return False
 
@@ -265,14 +287,43 @@ def uninstall(game):
     print('\n완료: 원래 영어 상태로 되돌렸습니다.')
 
 
+def signature(pc):
+    """Size and mtime of every patched file; changes when the launcher restores an original."""
+    files = [pc + n for n in dict.fromkeys(FULL_COPY + BIG_SOURCES)] + [os.path.join(DATA, 'translation.json')]
+    return [[os.path.getsize(p), os.stat(p).st_mtime_ns] for p in files]
+
+
+def rockstar(game):
+    """The launcher restores original files every time it starts, so patch after its scan, while it stays open."""
+    pc = os.path.join(game, 'final', 'pc') + os.sep
+    if not running('Launcher.exe'):
+        exe = os.path.join(rockstar_folders().get('Launcher', ''), 'Launcher.exe')
+        if os.path.isfile(exe):
+            print('락스타 런처를 실행합니다.'); os.startfile(exe)
+        else:
+            print('락스타 런처를 찾지 못했습니다. 직접 실행해 주세요.')
+    open(pc + 'out.wad.pc', 'r+b').close()  # no write access -> ask for administrator rights before the prompt below
+    input('런처에 로그인하고 L.A. Noire의 파일 검사·복구가 끝나면 Enter를 누르세요 (런처는 끄지 마세요): ')
+    if running('LANoire.exe'): raise PatchError('게임이 실행 중입니다. 게임만 종료한 뒤 다시 실행해 주세요.')
+    state = os.path.join(BACKUP, 'rockstar.json')
+    if os.path.exists(state) and json.load(open(state)) == signature(pc):
+        print('한글패치가 그대로 적용되어 있어 다시 패치하지 않습니다.')
+        set_language('Russian')
+    else:
+        install(game)
+        os.makedirs(BACKUP, exist_ok=True)  # install() makes none when it updates in place
+        with open(state, 'w') as f: json.dump(signature(pc), f)
+    print('\n이제 런처를 끄지 말고, 런처에서 L.A. Noire의 [플레이]를 눌러 주세요.')
+
+
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'install'
     try:
-        game = find_game(sys.argv[2] if len(sys.argv) > 2 else None)
+        game = find_game(sys.argv[2] if len(sys.argv) > 2 else None, rockstar_only=cmd == 'rockstar')
         print(f'게임 폴더: {game}\n')
-        if game_running(): raise PatchError('게임이 실행 중입니다. 게임과 PlayLAN을 완전히 종료한 뒤 다시 실행해 주세요.')
-        {'install': install, 'uninstall': uninstall}[cmd](game)
+        if running('LANoire.exe'): raise PatchError('게임이 실행 중입니다. 게임과 PlayLAN을 완전히 종료한 뒤 다시 실행해 주세요.')
+        {'install': install, 'uninstall': uninstall, 'rockstar': rockstar}[cmd](game)
     except PatchError as e:
         print(f'\n[오류] {e}'); sys.exit(1)
     except PermissionError as e:

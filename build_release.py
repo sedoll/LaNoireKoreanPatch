@@ -85,7 +85,7 @@ def main():
 
     for f in ('patcher.py',): shutil.copy(os.path.join(HERE, 'installer', f), os.path.join(out, 'patcher'))
     for f in ('atbstr.py', 'bigpc.py', 'wad.py'): shutil.copy(os.path.join(HERE, 'tools', f), os.path.join(out, 'patcher'))
-    for f in ('한글패치_설치.bat', '원본_복구.bat', '사용법.txt'): shutil.copy(os.path.join(HERE, 'installer', f), out)
+    for f in ('한글패치_설치.bat', '락스타_한글실행.bat', '원본_복구.bat', '사용법.txt'): shutil.copy(os.path.join(HERE, 'installer', f), out)
     if args.python_dir:
         shutil.copytree(args.python_dir, os.path.join(out, 'python'), dirs_exist_ok=True)
     else:
