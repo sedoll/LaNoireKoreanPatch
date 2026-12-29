@@ -20,7 +20,7 @@
 
 ## 설치
 
-> 아래 내용은 **v1.2-beta2 이상** 기준입니다. v1.1 이하는 ZIP 안의 `사용법.txt`를 봐 주세요.
+> 아래 내용은 **v1.2 이상** 기준입니다. v1.1 이하는 ZIP 안의 `사용법.txt`를 봐 주세요.
 
 1. [Releases](../../releases)에서 `LANoire_KoreanPatch_vX.X.zip`을 받아 압축을 풉니다.
 2. 게임을 **한 번 실행했다가 종료**합니다(설정 파일 `settings.ini`를 만들기 위해서입니다).
@@ -82,7 +82,7 @@ v1.1 이하는 원본 파일을 직접 수정했으므로, 같은 상위 폴더(
 
 | 대상 | 내용 |
 |---|---|
-| `update/final/pc/out.wad.pc` | UI 문자열(`root.atb`)의 러시아어 필드를 한국어로 교체, 폰트 정의 10개의 러시아어 항목을 한글 폰트로 연결, 일본어 폰트 2종을 한글 폰트로 교체, 키릴 문자가 그려진 UI 이미지를 영어판 이미지로 교체 |
+| `update/final/pc/out.wad.pc` | UI 문자열(`root.atb`)의 러시아어 필드를 한국어로 교체, 폰트 정의 10개의 러시아어 항목을 한글 폰트로 연결, 일본어 폰트 2종을 한글 폰트로 교체, 수첩 이미지에 한글 글자를 덧씌움, 그 밖에 키릴 문자가 그려진 UI 이미지를 영어판 이미지로 교체 |
 | `update/final/pc/cases.big.pc`, `dlc.dlc*.big.pc` | 사건별 문자열 테이블(ATB)의 러시아어 필드를 한국어로 교체. 수정한 항목만 아카이브 끝에 덧붙이고 목차를 새로 씀 |
 | `settings.ini` | `Language:Russian` |
 
@@ -116,6 +116,7 @@ tools/             개발·번역 기여 도구
   check_batch.py     특정 배치 또는 전체 배치 원문 대조 검사
   apply_local.py     수정 번역을 translation.json으로 묶어 로컬 패치 폴더에 바로 적용
   fontgen.py / dxt5.py / ...  한글 비트맵 폰트 생성 도구
+  notebook_texture.py         수첩 이미지의 한글 글자 생성 도구
 translation/       번역 데이터 - bNNN_*.jsonl ({"k": 영어 원문 sha1 앞 12자리, "ko": 번역}), id_overrides.json
 fonts/             나눔손글씨 펜 (+ 라이선스)
 translation_guide.md  번역 규칙·용어집
@@ -128,7 +129,7 @@ build_release.py   배포 zip 생성
 ```bash
 python tools/extract.py                        # 게임에서 원문 추출 + 배치 생성
 python tools/check_translations.py             # 전체 번역 검증
-python build_release.py --version 1.1          # dist/ 에 배포 zip 생성
+python build_release.py --version 1.2          # dist/ 에 배포 zip 생성
 ```
 
 `build_release.py`는 `build/python-3.13.17-embed-amd64.zip`(또는 `--python-dir`로 지정한 임베드 Python 폴더)과 `build/dinput8.dll`([Ultimate ASI Loader](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases)의 Win32용, `--asi-loader`로 지정 가능)을 패키지에 포함합니다.

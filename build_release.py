@@ -11,7 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, 'tools'))
 sys.path.insert(0, os.path.join(HERE, 'installer'))
 from common import *
-import fontgen
+import fontgen, notebook_texture
 
 UI_TTF = os.path.join(os.environ.get('WINDIR', 'C:/Windows'), 'Fonts', 'NotoSansKR-VF.ttf')
 PEN_TTF = os.path.join(HERE, 'fonts', 'NanumPen.ttf')
@@ -61,6 +61,10 @@ def build_fonts(dst, chars, backup_wad=None):
                           variation=var, outline=outline, extra_fonts=keys)
         print(f'  {nm}: {r["glyphs"]} glyphs, 2048x{r["height"]}, missing {r["missing"]}')
         if r['missing']: raise SystemExit('glyphs missing from ' + ttf)
+    i = names.index('out/ui/textures/notebook/english/notebook_page_text.dds')
+    page = os.path.join(tmp, 'notebook_page_text.dds')
+    open(page, 'wb').write(d[ents[i][1]:ents[i][1] + ents[i][2]])
+    notebook_texture.main(page, os.path.join(dst, '..', 'notebook_ko.bin'))
 
 
 def main():

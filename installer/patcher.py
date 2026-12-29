@@ -5,8 +5,9 @@
 
 How it works: Korean text is written into the Russian language slot of the game's string
 tables, every UI font definition's Russian entry is pointed at two prebuilt Korean bitmap fonts
-(they replace the unused Japanese fonts), Cyrillic UI artwork is swapped for the English one and
-settings.ini is switched to Russian. Original game files are never modified, because the Rockstar
+(they replace the unused Japanese fonts), Cyrillic UI artwork is swapped for
+the English one (with Korean lettering put on the notebook pages) and settings.ini is switched to
+Russian. Original game files are never modified, because the Rockstar
 Games Launcher restores changed archives and refuses an exe with a broken signature: patched copies go
 to <game>/update/final/pc and Ultimate ASI Loader (dinput8.dll) makes the game open those instead.
 """
@@ -25,6 +26,7 @@ ALL_FILES = ['out.wad.pc'] + BIG_SOURCES
 LOADER = os.path.join(DATA, 'loader', 'dinput8.dll')
 ROOT_ATB = 'out/attribute/root.atb.pc'
 FONTS = ['japanese_font.fnt', 'japanese_font_0.dds', 'japanese_notebook_font.fnt', 'japanese_notebook_font_0.dds']
+NOTEBOOK = 'out/ui/textures/notebook/russian/notebook_page_text.dds'
 SLOT = 'ru'
 TAG = re.compile(r'\[[^\]]*\]')
 FONT_JA = re.compile(rb'\x08\x6e\x41\x97\x0a(..)(fonts/[a-z_]+\.fnt)\x08\x75\xf1\x66\xeb(..)(fonts/[a-z_]+\.fnt)', re.S)
@@ -166,6 +168,16 @@ def patch_fonts(blob):
     return bytes(out + blob[last:])
 
 
+def patch_notebook(dds):
+    """Put the prebuilt Korean 16-byte DXT5 blocks on the 512x512 English notebook texture."""
+    if len(dds) != 128 + 512 * 512 or dds[84:88] != b'DXT5':
+        raise PatchError('지원하지 않는 게임 버전입니다. (수첩 이미지 형식이 다릅니다)')
+    out = bytearray(dds)
+    for i, block in struct.iter_unpack('<I16s', open(os.path.join(DATA, 'notebook_ko.bin'), 'rb').read()):
+        out[128 + 16 * i:144 + 16 * i] = block
+    return bytes(out)
+
+
 def find_existing_backup(game):
     """Search sibling folders (e.g. previous v1.0 folder) or game folder for an unpatched backup."""
     search_roots = []
@@ -243,6 +255,7 @@ def install(game):
     for n in names:  # Cyrillic UI artwork -> English artwork
         if '/russian/' in n and n.replace('/russian/', '/english/') in names:
             repl[n] = wget(n.replace('/russian/', '/english/'))
+    repl[NOTEBOOK] = patch_notebook(repl[NOTEBOOK])
     wad_write(pc + 'out.wad.pc', d, ents, names, tail, repl)
     del d
 
