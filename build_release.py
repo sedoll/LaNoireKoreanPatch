@@ -3,7 +3,8 @@
     python build_release.py --version 1.0 [--python-embed build/python-3.13.17-embed-amd64.zip]
 
 Needs the original (unpatched) out.wad.pc - taken from backup/ if present, else from the game -
-for the Japanese/tutorial font templates, plus numpy and Pillow for rendering the fonts.
+for the Japanese/tutorial font templates, plus numpy and Pillow for rendering the fonts, and
+build/dinput8.dll (dinput8-Win32.zip from github.com/ThirteenAG/Ultimate-ASI-Loader releases).
 """
 import argparse, glob, json, os, re, shutil, struct, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -67,12 +68,13 @@ def main():
     ap.add_argument('--version', required=True)
     ap.add_argument('--python-embed', default=os.path.join(HERE, 'build', 'python-3.13.17-embed-amd64.zip'))
     ap.add_argument('--python-dir', help='이미 압축이 풀린 임베드 Python 폴더 경로 (--python-embed 대신 사용)')
+    ap.add_argument('--asi-loader', default=os.path.join(HERE, 'build', 'dinput8.dll'), help='Ultimate ASI Loader Win32 dinput8.dll 경로')
     ap.add_argument('--backup-wad', help='원본(미패치) out.wad.pc 경로 (기본: backup/out.wad.pc 또는 게임 폴더)')
     args = ap.parse_args()
     name = f'LANoire_KoreanPatch_v{args.version}'
     out = os.path.join(HERE, 'dist', name)
     shutil.rmtree(out, ignore_errors=True)
-    for sub in ('python', 'patcher', 'data/fonts', 'licenses'): os.makedirs(os.path.join(out, sub))
+    for sub in ('python', 'patcher', 'data/fonts', 'data/loader', 'licenses'): os.makedirs(os.path.join(out, sub))
 
     tr, by_id = merged_translations()
     json.dump({'strings': tr, 'by_id': by_id}, open(os.path.join(out, 'data', 'translation.json'), 'w', encoding='utf-8'),
@@ -85,7 +87,8 @@ def main():
 
     for f in ('patcher.py',): shutil.copy(os.path.join(HERE, 'installer', f), os.path.join(out, 'patcher'))
     for f in ('atbstr.py', 'bigpc.py', 'wad.py'): shutil.copy(os.path.join(HERE, 'tools', f), os.path.join(out, 'patcher'))
-    for f in ('한글패치_설치.bat', '락스타_한글실행.bat', '원본_복구.bat', '사용법.txt'): shutil.copy(os.path.join(HERE, 'installer', f), out)
+    for f in ('한글패치_설치.bat', '원본_복구.bat', '사용법.txt'): shutil.copy(os.path.join(HERE, 'installer', f), out)
+    shutil.copy(args.asi_loader, os.path.join(out, 'data', 'loader', 'dinput8.dll'))
     if args.python_dir:
         shutil.copytree(args.python_dir, os.path.join(out, 'python'), dirs_exist_ok=True)
     else:
@@ -93,6 +96,7 @@ def main():
 
     lic = os.path.join(out, 'licenses')
     shutil.copy(os.path.join(HERE, 'fonts', 'NanumPen_LICENSE.txt'), lic)
+    shutil.copy(os.path.join(HERE, 'licenses', 'UltimateASILoader_LICENSE.txt'), lic)
     open(os.path.join(lic, 'NotoSansKR_LICENSE.txt'), 'w', encoding='utf-8').write(
         'Noto Sans KR (UI 글꼴)\n\n' + '\n\n'.join(ttf_names(UI_TTF)) + '\n')
     shutil.copy(os.path.join(out, 'python', 'LICENSE.txt'), os.path.join(lic, 'Python_LICENSE.txt'))

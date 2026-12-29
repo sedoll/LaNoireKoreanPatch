@@ -4,7 +4,7 @@ title L.A. Noire 한글패치 설치
 cd /d "%~dp0"
 echo ============================================
 echo   L.A. Noire 한글패치 설치
-echo   게임과 런처(PlayLAN)를 먼저 종료해 주세요.
+echo   게임을 먼저 종료해 주세요.
 echo ============================================
 echo.
 "%~dp0python\python.exe" -I "%~dp0patcher\patcher.py" install %*
